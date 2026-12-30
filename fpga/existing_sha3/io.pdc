@@ -1,0 +1,28 @@
+# ==============================================================================
+# File        : v4_slim_apex/fpga/io.pdc
+# Description : PolarFire SoC Discovery Kit (MPFS095T-1FCSG325E) Physical I/O PDC
+#               Valid Libero SoC 2024.x/2025.x PolarFire PDC syntax only.
+# ==============================================================================
+
+# System Clock (50 MHz Crystal) & Pushbutton Reset (SW1)
+set_io -port_name {sys_clk}  -pin_name {R18} -io_std LVCMOS18
+set_io -port_name {rst_n}    -pin_name {T19} -io_std LVCMOS18
+
+# 4-Pin Mode 0 SPI Slave Interface
+set_io -port_name {spi_sclk} -pin_name {V18}  -io_std LVCMOS18
+set_io -port_name {spi_cs_n} -pin_name {T17}  -io_std LVCMOS18
+set_io -port_name {spi_mosi} -pin_name {U17}  -io_std LVCMOS18
+set_io -port_name {spi_miso} -pin_name {AA19} -io_std LVCMOS18
+
+# Diagnostic Telemetry UART TX (FTDI Port D RXD) & Interrupt
+set_io -port_name {uart_tx}  -pin_name {Y21} -io_std LVCMOS18
+set_io -port_name {irq_done} -pin_name {R17} -io_std LVCMOS18
+
+# Board User LEDs 1..7
+set_io -port_name {leds[0]}  -pin_name {T18}  -io_std LVCMOS18
+set_io -port_name {leds[1]}  -pin_name {V17}  -io_std LVCMOS18
+set_io -port_name {leds[2]}  -pin_name {U20}  -io_std LVCMOS18
+set_io -port_name {leds[3]}  -pin_name {U21}  -io_std LVCMOS18
+set_io -port_name {leds[4]}  -pin_name {AA18} -io_std LVCMOS18
+set_io -port_name {leds[5]}  -pin_name {V16}  -io_std LVCMOS18
+set_io -port_name {leds[6]}  -pin_name {U15}  -io_std LVCMOS18

@@ -1,0 +1,97 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --eb-bg: #090C0B;
+  --eb-bg-alt: #101513;
+  --eb-panel: #151C19;
+  --eb-elevated: #1B2420;
+  --eb-border: #29332D;
+  --eb-text: #E8EEE9;
+  --eb-text-sec: #929E96;
+  --eb-muted: #59675F;
+  --eb-signal: #B8F36B;
+  --eb-verified: #70D69B;
+  --eb-amber: #E9B45C;
+  --eb-red: #F16B68;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    background-color: var(--eb-bg);
+    color: var(--eb-text);
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--eb-signal);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.eb-panel {
+  background-color: var(--eb-panel);
+  border: 1px solid var(--eb-border);
+}
+
+.eb-panel-alt {
+  background-color: var(--eb-bg-alt);
+  border: 1px solid var(--eb-border);
+}
+
+.eb-label {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--eb-text-sec);
+}
+
+@keyframes eb-target-pulse {
+  0%, 100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes eb-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.eb-view-enter {
+  animation: eb-fade-in 160ms ease-out;
+}
+
+.eb-pulse-dot {
+  animation: eb-target-pulse 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eb-view-enter,
+  .eb-pulse-dot {
+    animation: none !important;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}

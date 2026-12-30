@@ -1,0 +1,993 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#090C0B" />
+    <title>EchoBeacon — Victim Acoustic Responder Node</title>
+    <style>
+      :root {
+        --bg: #090c0b;
+        --panel: #101513;
+        --alt: #151c19;
+        --border: #26312b;
+        --text: #e8eee9;
+        --sec: #9fb0a5;
+        --muted: #66756c;
+        --signal: #b8f36b;
+        --verified: #70d69b;
+        --amber: #e9b45c;
+        --red: #f16b68;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        padding: 16px;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .mono {
+        font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      .container {
+        max-width: 520px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .header {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        padding: 14px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .title {
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+      }
+
+      .subtitle {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+
+      .badge {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        padding: 4px 8px;
+        border: 1px solid var(--border);
+        background: var(--alt);
+        color: var(--sec);
+        white-space: nowrap;
+      }
+
+      .badge.listening {
+        border-color: rgba(112, 214, 155, 0.5);
+        background: rgba(112, 214, 155, 0.12);
+        color: var(--verified);
+      }
+
+      .badge.tx {
+        border-color: rgba(184, 243, 107, 0.6);
+        background: rgba(184, 243, 107, 0.16);
+        color: var(--signal);
+      }
+
+      .badge.error {
+        border-color: rgba(241, 107, 104, 0.55);
+        background: rgba(241, 107, 104, 0.12);
+        color: var(--red);
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        padding: 14px 16px;
+      }
+
+      .btn-primary {
+        width: 100%;
+        padding: 18px 16px;
+        border: 1px solid var(--signal);
+        background: rgba(184, 243, 107, 0.14);
+        color: var(--signal);
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        cursor: pointer;
+        text-transform: uppercase;
+      }
+
+      .btn-primary.active {
+        border-color: var(--red);
+        background: rgba(241, 107, 104, 0.14);
+        color: var(--red);
+      }
+
+      .btn-secondary {
+        width: 100%;
+        margin-top: 8px;
+        padding: 11px 14px;
+        border: 1px solid var(--border);
+        background: var(--alt);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        cursor: pointer;
+        text-transform: uppercase;
+      }
+
+      .btn-secondary:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .metric {
+        background: var(--alt);
+        border: 1px solid var(--border);
+        padding: 10px 12px;
+      }
+
+      .metric-label {
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        text-transform: uppercase;
+      }
+
+      .metric-value {
+        font-size: 18px;
+        font-weight: 600;
+        margin-top: 4px;
+        color: var(--text);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .meter-wrap {
+        margin-top: 10px;
+      }
+
+      .meter-bar {
+        width: 100%;
+        height: 8px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        overflow: hidden;
+      }
+
+      .meter-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--verified);
+        transition: width 80ms linear;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-bottom: 10px;
+      }
+
+      .field:last-child {
+        margin-bottom: 0;
+      }
+
+      label {
+        font-size: 11px;
+        color: var(--sec);
+        display: flex;
+        justify-content: space-between;
+      }
+
+      input[type="text"] {
+        width: 100%;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        color: var(--text);
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+
+      input[type="range"] {
+        width: 100%;
+        accent-color: var(--signal);
+      }
+
+      .log {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        padding: 10px;
+        height: 150px;
+        overflow-y: auto;
+        font-size: 11px;
+        line-height: 1.5;
+        color: var(--sec);
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      .hint {
+        font-size: 11px;
+        color: var(--muted);
+        line-height: 1.45;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <header class="header">
+        <div>
+          <div class="title mono">ECHOBEACON // VICTIM NODE</div>
+          <div class="subtitle mono">48 kHz CAUSAL TWO-PART ACOUSTIC RESPONDER</div>
+        </div>
+        <div id="statusBadge" class="badge mono">IDLE</div>
+      </header>
+
+      <section class="panel">
+        <button id="toggleBtn" class="btn-primary mono" type="button">
+          Start Listening (Hands-Free)
+        </button>
+        <button id="manualBtn" class="btn-secondary mono" type="button">
+          Send Test Reply (Chirp + 80 ms + BFSK)
+        </button>
+
+        <div class="meter-wrap">
+          <label class="mono" for="nccMeter">
+            <span>INPUT RMS</span>
+            <span id="rmsText">0.0000</span>
+          </label>
+          <div class="meter-bar">
+            <div id="meterFill" class="meter-fill"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="grid">
+        <div class="metric">
+          <div class="metric-label mono">Replies Sent</div>
+          <div id="repliesVal" class="metric-value mono">0</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label mono">Sample Rate</div>
+          <div id="srVal" class="metric-value mono">—</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label mono">Last dt_v (samples)</div>
+          <div id="dtvVal" class="metric-value mono">—</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label mono">Last Peak NCC</div>
+          <div id="nccVal" class="metric-value mono">—</div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="field">
+          <label class="mono" for="keyInput">
+            <span>SHARED HMAC-SHA3-256 KEY</span>
+          </label>
+          <input
+            id="keyInput"
+            class="mono"
+            type="text"
+            value="echobeacon-phase1-hmac-sha3-key!"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+
+        <div class="field">
+          <label class="mono" for="threshInput">
+            <span>DETECTION NCC THRESHOLD</span>
+            <span id="threshText">0.28</span>
+          </label>
+          <input id="threshInput" type="range" min="0.12" max="0.75" step="0.01" value="0.28" />
+        </div>
+
+        <div class="field">
+          <label class="mono" for="rmsInput">
+            <span>MIN TRIGGER RMS</span>
+            <span id="minRmsText">0.004</span>
+          </label>
+          <input id="rmsInput" type="range" min="0.001" max="0.050" step="0.001" value="0.004" />
+        </div>
+
+        <div class="field">
+          <label class="mono" for="gainInput">
+            <span>REPLY SPEAKER GAIN</span>
+            <span id="gainText">0.90</span>
+          </label>
+          <input id="gainInput" type="range" min="0.10" max="1.00" step="0.05" value="0.90" />
+        </div>
+
+        <div class="hint mono">
+          Protocol: 150 ms 2–6 kHz anchor chirp + 80 ms guard gap + 96-bit BFSK (0xAAAA | 0x2DD4 |
+          16-bit dt_v | 32-bit HMAC-SHA3-256 | 16-bit CRC-16-CCITT) at 48 kHz (3000/4500 Hz, 10
+          ms/bit).
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="metric-label mono" style="margin-bottom: 6px">Event Log</div>
+        <div id="logBox" class="log mono"></div>
+      </section>
+    </main>
+
+    <script>
+      "use strict";
+
+      // === Protocol Constants (exact match to backend/app/config.py) ===
+      const FS = 48000;
+      const CHIRP_DURATION_S = 0.15;
+      const CHIRP_SAMPLES = Math.round(FS * CHIRP_DURATION_S); // 7200
+      const CHIRP_F_START = 2000;
+      const CHIRP_F_END = 6000;
+      const CHIRP_TUKEY_ALPHA = 0.15;
+
+      const GUARD_GAP_S = 0.08;
+      const GUARD_GAP_SAMPLES = Math.round(FS * GUARD_GAP_S); // 3840
+
+      const FSK_F0 = 3000;
+      const FSK_F1 = 4500;
+      const FSK_BIT_S = 0.01;
+      const FSK_SAMPLES_PER_BIT = Math.round(FS * FSK_BIT_S); // 480
+      const FSK_TAPER_ALPHA = 0.1;
+      const FSK_PREAMBLE = 0xaaaa;
+      const FSK_SYNC_WORD = 0x2dd4;
+
+      const REPLY_TOTAL_SAMPLES = CHIRP_SAMPLES + GUARD_GAP_SAMPLES + 96 * FSK_SAMPLES_PER_BIT; // 57120 (1.19 s)
+      const COOLDOWN_SAMPLES = REPLY_TOTAL_SAMPLES + Math.round(FS * 0.36); // ~1.55 s
+
+      // Fast decimated coarse scan factor (48 kHz / 4 = 12 kHz, covers 2-6 kHz chirp)
+      const DECIM = 4;
+
+      // === Pure-JS Keccak-f[1600] / SHA3-256 + HMAC-SHA3-256 ===
+      const RC_HIGH = [
+        0x00000000, 0x00000000, 0x80000000, 0x80000000, 0x00000000, 0x00000000,
+        0x80000000, 0x80000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+        0x00000000, 0x80000000, 0x80000000, 0x80000000, 0x80000000, 0x80000000,
+        0x00000000, 0x80000000, 0x80000000, 0x80000000, 0x00000000, 0x80000000,
+      ];
+      const RC_LOW = [
+        0x00000001, 0x00008082, 0x0000808a, 0x80008000, 0x0000808b, 0x80000001,
+        0x80008081, 0x00008009, 0x0000008a, 0x00000088, 0x80008009, 0x8000000a,
+        0x8000808b, 0x0000008b, 0x00008089, 0x00008003, 0x00008002, 0x00000080,
+        0x0000800a, 0x8000000a, 0x80008081, 0x00008080, 0x80000001, 0x80008008,
+      ];
+      const ROTC = [
+        1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 2, 14, 27, 41, 56, 8, 25, 43, 62, 18, 39, 61, 20, 44,
+      ];
+      const PILN = [
+        10, 7, 11, 17, 18, 3, 5, 16, 8, 21, 24, 4, 15, 23, 19, 13, 12, 2, 20, 14, 22, 9, 6, 1,
+      ];
+
+      function rotl64(hi, lo, n) {
+        if (n === 0) return [hi >>> 0, lo >>> 0];
+        if (n < 32) {
+          return [
+            ((hi << n) | (lo >>> (32 - n))) >>> 0,
+            ((lo << n) | (hi >>> (32 - n))) >>> 0,
+          ];
+        }
+        const s = n - 32;
+        if (s === 0) return [lo >>> 0, hi >>> 0];
+        return [
+          ((lo << s) | (hi >>> (32 - s))) >>> 0,
+          ((hi << s) | (lo >>> (32 - s))) >>> 0,
+        ];
+      }
+
+      function keccakF1600(s) {
+        const bcHi = new Uint32Array(5);
+        const bcLo = new Uint32Array(5);
+
+        for (let r = 0; r < 24; r++) {
+          // Theta
+          for (let i = 0; i < 5; i++) {
+            bcLo[i] =
+              s[i * 2] ^ s[(i + 5) * 2] ^ s[(i + 10) * 2] ^ s[(i + 15) * 2] ^ s[(i + 20) * 2];
+            bcHi[i] =
+              s[i * 2 + 1] ^
+              s[(i + 5) * 2 + 1] ^
+              s[(i + 10) * 2 + 1] ^
+              s[(i + 15) * 2 + 1] ^
+              s[(i + 20) * 2 + 1];
+          }
+          for (let i = 0; i < 5; i++) {
+            const [tHi, tLo] = rotl64(bcHi[(i + 1) % 5], bcLo[(i + 1) % 5], 1);
+            const dLo = bcLo[(i + 4) % 5] ^ tLo;
+            const dHi = bcHi[(i + 4) % 5] ^ tHi;
+            for (let j = 0; j < 25; j += 5) {
+              s[(j + i) * 2] ^= dLo;
+              s[(j + i) * 2 + 1] ^= dHi;
+            }
+          }
+
+          // Rho + Pi
+          let tLo = s[2];
+          let tHi = s[3];
+          for (let i = 0; i < 24; i++) {
+            const j = PILN[i];
+            const tmpLo = s[j * 2];
+            const tmpHi = s[j * 2 + 1];
+            const [rHi, rLo] = rotl64(tHi, tLo, ROTC[i]);
+            s[j * 2] = rLo;
+            s[j * 2 + 1] = rHi;
+            tLo = tmpLo;
+            tHi = tmpHi;
+          }
+
+          // Chi
+          for (let j = 0; j < 25; j += 5) {
+            for (let i = 0; i < 5; i++) {
+              bcLo[i] = s[(j + i) * 2];
+              bcHi[i] = s[(j + i) * 2 + 1];
+            }
+            for (let i = 0; i < 5; i++) {
+              s[(j + i) * 2] ^= ~bcLo[(i + 1) % 5] & bcLo[(i + 2) % 5];
+              s[(j + i) * 2 + 1] ^= ~bcHi[(i + 1) % 5] & bcHi[(i + 2) % 5];
+            }
+          }
+
+          // Iota
+          s[0] ^= RC_LOW[r];
+          s[1] ^= RC_HIGH[r];
+        }
+      }
+
+      function sha3_256(msgBytes) {
+        const rateBytes = 136; // (1600 - 2*256) / 8
+        const s = new Uint32Array(50); // 25 x 64-bit lanes (lo, hi)
+        const paddedLen = Math.ceil((msgBytes.length + 1) / rateBytes) * rateBytes;
+        const buf = new Uint8Array(paddedLen);
+        buf.set(msgBytes, 0);
+        buf[msgBytes.length] = 0x06; // SHA-3 domain separation
+        buf[paddedLen - 1] |= 0x80;
+
+        for (let offset = 0; offset < paddedLen; offset += rateBytes) {
+          for (let i = 0; i < rateBytes / 4; i++) {
+            const p = offset + i * 4;
+            s[i] ^=
+              (buf[p] | (buf[p + 1] << 8) | (buf[p + 2] << 16) | (buf[p + 3] << 24)) >>> 0;
+          }
+          keccakF1600(s);
+        }
+
+        const out = new Uint8Array(32);
+        for (let i = 0; i < 8; i++) {
+          const v = s[i];
+          out[i * 4] = v & 0xff;
+          out[i * 4 + 1] = (v >>> 8) & 0xff;
+          out[i * 4 + 2] = (v >>> 16) & 0xff;
+          out[i * 4 + 3] = (v >>> 24) & 0xff;
+        }
+        return out;
+      }
+
+      function hmacSha3_256(keyBytes, msgBytes) {
+        const blockSize = 136; // SHA3-256 rate
+        let key = keyBytes;
+        if (key.length > blockSize) {
+          key = sha3_256(key);
+        }
+        const kPad = new Uint8Array(blockSize);
+        kPad.set(key, 0);
+
+        const inner = new Uint8Array(blockSize + msgBytes.length);
+        const outer = new Uint8Array(blockSize + 32);
+        for (let i = 0; i < blockSize; i++) {
+          inner[i] = kPad[i] ^ 0x36;
+          outer[i] = kPad[i] ^ 0x5c;
+        }
+        inner.set(msgBytes, blockSize);
+        const innerDigest = sha3_256(inner);
+        outer.set(innerDigest, blockSize);
+        return sha3_256(outer);
+      }
+
+      // === Packet / CRC-16-CCITT (exact match to backend/app/victim/packet.py) ===
+      function computeParity16(sampleGap, authTag) {
+        const payload = [
+          (sampleGap >>> 8) & 0xff,
+          sampleGap & 0xff,
+          (authTag >>> 24) & 0xff,
+          (authTag >>> 16) & 0xff,
+          (authTag >>> 8) & 0xff,
+          authTag & 0xff,
+        ];
+        let crc = 0xffff;
+        for (let i = 0; i < payload.length; i++) {
+          crc ^= payload[i] << 8;
+          for (let b = 0; b < 8; b++) {
+            if (crc & 0x8000) {
+              crc = ((crc << 1) ^ 0x1021) & 0xffff;
+            } else {
+              crc = (crc << 1) & 0xffff;
+            }
+          }
+        }
+        return crc;
+      }
+
+      function buildVictimPacket(dtV, keyStr) {
+        const gap = Math.max(0, Math.min(0xffff, Math.round(dtV)));
+        const keyBytes = new TextEncoder().encode(keyStr);
+        const msg = new Uint8Array([(gap >>> 8) & 0xff, gap & 0xff]);
+        const digest = hmacSha3_256(keyBytes, msg);
+        const tag32 =
+          ((digest[0] << 24) | (digest[1] << 16) | (digest[2] << 8) | digest[3]) >>> 0;
+        const parity = computeParity16(gap, tag32);
+
+        const pkt = new Uint8Array(8);
+        pkt[0] = (gap >>> 8) & 0xff;
+        pkt[1] = gap & 0xff;
+        pkt[2] = (tag32 >>> 24) & 0xff;
+        pkt[3] = (tag32 >>> 16) & 0xff;
+        pkt[4] = (tag32 >>> 8) & 0xff;
+        pkt[5] = tag32 & 0xff;
+        pkt[6] = (parity >>> 8) & 0xff;
+        pkt[7] = parity & 0xff;
+        return { bytes: pkt, dtV: gap, tag32, parity };
+      }
+
+      // === Signal Generators (exact match to chirp.py & fsk.py) ===
+      function tukeyWindow(n, alpha) {
+        const w = new Float32Array(n);
+        if (n <= 1 || alpha <= 0) {
+          w.fill(1);
+          return w;
+        }
+        if (alpha >= 1) {
+          for (let i = 0; i < n; i++) {
+            w[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (n - 1)));
+          }
+          return w;
+        }
+        const width = Math.floor((alpha * (n - 1)) / 2) + 1;
+        for (let i = 0; i < n; i++) {
+          if (i < width) {
+            w[i] = 0.5 * (1 + Math.cos(Math.PI * ((2 * i) / (alpha * (n - 1)) - 1)));
+          } else if (i >= n - width) {
+            w[i] = 0.5 * (1 + Math.cos(Math.PI * ((2 * i) / (alpha * (n - 1)) - 2 / alpha + 1)));
+          } else {
+            w[i] = 1;
+          }
+        }
+        return w;
+      }
+
+      function generateChirp() {
+        const win = tukeyWindow(CHIRP_SAMPLES, CHIRP_TUKEY_ALPHA);
+        const out = new Float32Array(CHIRP_SAMPLES);
+        const chirpRate = (CHIRP_F_END - CHIRP_F_START) / CHIRP_DURATION_S;
+        let peak = 0;
+        for (let i = 0; i < CHIRP_SAMPLES; i++) {
+          const t = i / FS;
+          const phase = 2 * Math.PI * (CHIRP_F_START * t + 0.5 * chirpRate * t * t);
+          const v = Math.sin(phase) * win[i];
+          out[i] = v;
+          const a = Math.abs(v);
+          if (a > peak) peak = a;
+        }
+        if (peak > 0) {
+          for (let i = 0; i < CHIRP_SAMPLES; i++) out[i] /= peak;
+        }
+        return out;
+      }
+
+      const CHIRP_TEMPLATE = generateChirp();
+      const CHIRP_ENERGY = (() => {
+        let e = 0;
+        for (let i = 0; i < CHIRP_TEMPLATE.length; i++) e += CHIRP_TEMPLATE[i] * CHIRP_TEMPLATE[i];
+        return e;
+      })();
+
+      // Decimated chirp template for fast coarse detection
+      const CHIRP_DECIM = (() => {
+        const n = Math.floor(CHIRP_TEMPLATE.length / DECIM);
+        const out = new Float32Array(n);
+        let e = 0;
+        for (let i = 0; i < n; i++) {
+          const v = CHIRP_TEMPLATE[i * DECIM];
+          out[i] = v;
+          e += v * v;
+        }
+        return { data: out, energy: e };
+      })();
+
+      // Precomputed BFSK tone0/tone1 symbols
+      const FSK_TONES = (() => {
+        const win = tukeyWindow(FSK_SAMPLES_PER_BIT, FSK_TAPER_ALPHA);
+        const t0 = new Float32Array(FSK_SAMPLES_PER_BIT);
+        const t1 = new Float32Array(FSK_SAMPLES_PER_BIT);
+        let peak = 0;
+        for (let i = 0; i < FSK_SAMPLES_PER_BIT; i++) {
+          const t = i / FS;
+          t0[i] = Math.sin(2 * Math.PI * FSK_F0 * t) * win[i];
+          t1[i] = Math.sin(2 * Math.PI * FSK_F1 * t) * win[i];
+          peak = Math.max(peak, Math.abs(t0[i]), Math.abs(t1[i]));
+        }
+        if (peak > 0) {
+          for (let i = 0; i < FSK_SAMPLES_PER_BIT; i++) {
+            t0[i] /= peak;
+            t1[i] /= peak;
+          }
+        }
+        return { t0, t1 };
+      })();
+
+      function intToBits(val, numBits) {
+        const bits = [];
+        for (let i = numBits - 1; i >= 0; i--) bits.push((val >>> i) & 1);
+        return bits;
+      }
+
+      function bytesToBits(bytes) {
+        const bits = [];
+        for (let i = 0; i < bytes.length; i++) {
+          for (let b = 7; b >= 0; b--) bits.push((bytes[i] >>> b) & 1);
+        }
+        return bits;
+      }
+
+      function buildTwoPartReply(dtV, keyStr, gain) {
+        const pkt = buildVictimPacket(dtV, keyStr);
+        const frameBits = [
+          ...intToBits(FSK_PREAMBLE, 16),
+          ...intToBits(FSK_SYNC_WORD, 16),
+          ...bytesToBits(pkt.bytes),
+        ];
+
+        const out = new Float32Array(REPLY_TOTAL_SAMPLES);
+        // Part 1: Anchor chirp
+        for (let i = 0; i < CHIRP_SAMPLES; i++) {
+          out[i] = CHIRP_TEMPLATE[i] * gain;
+        }
+        // Guard gap: 80 ms zeros (already initialized to 0)
+        // Part 2: BFSK packet
+        let offset = CHIRP_SAMPLES + GUARD_GAP_SAMPLES;
+        for (let k = 0; k < frameBits.length; k++) {
+          const sym = frameBits[k] ? FSK_TONES.t1 : FSK_TONES.t0;
+          for (let j = 0; j < FSK_SAMPLES_PER_BIT; j++) {
+            out[offset + j] = sym[j] * gain;
+          }
+          offset += FSK_SAMPLES_PER_BIT;
+        }
+        return { samples: out, packet: pkt };
+      }
+
+      // === UI Elements ===
+      const statusBadge = document.getElementById("statusBadge");
+      const toggleBtn = document.getElementById("toggleBtn");
+      const manualBtn = document.getElementById("manualBtn");
+      const rmsText = document.getElementById("rmsText");
+      const meterFill = document.getElementById("meterFill");
+      const repliesVal = document.getElementById("repliesVal");
+      const srVal = document.getElementById("srVal");
+      const dtvVal = document.getElementById("dtvVal");
+      const nccVal = document.getElementById("nccVal");
+      const keyInput = document.getElementById("keyInput");
+      const threshInput = document.getElementById("threshInput");
+      const threshText = document.getElementById("threshText");
+      const rmsInput = document.getElementById("rmsInput");
+      const minRmsText = document.getElementById("minRmsText");
+      const gainInput = document.getElementById("gainInput");
+      const gainText = document.getElementById("gainText");
+      const logBox = document.getElementById("logBox");
+
+      threshInput.addEventListener("input", () => {
+        threshText.textContent = Number(threshInput.value).toFixed(2);
+      });
+      rmsInput.addEventListener("input", () => {
+        minRmsText.textContent = Number(rmsInput.value).toFixed(3);
+      });
+      gainInput.addEventListener("input", () => {
+        gainText.textContent = Number(gainInput.value).toFixed(2);
+      });
+
+      function log(msg) {
+        const ts = new Date().toLocaleTimeString([], { hour12: false });
+        logBox.textContent = `[${ts}] ${msg}\n` + logBox.textContent.slice(0, 4000);
+      }
+
+      function setStatus(label, cls) {
+        statusBadge.textContent = label;
+        statusBadge.className = `badge mono ${cls || ""}`;
+      }
+
+      // === Audio Engine State ===
+      let audioCtx = null;
+      let micStream = null;
+      let sourceNode = null;
+      let procNode = null;
+      let zeroGainNode = null;
+      let running = false;
+      let repliesSent = 0;
+
+      // Rolling sample buffer (~0.45 s = 21600 samples)
+      const RING_SIZE = CHIRP_SAMPLES * 3;
+      let ring = new Float32Array(RING_SIZE);
+      let ringWrite = 0;
+      let totalSamples = 0;
+      let cooldownUntilSample = 0;
+      let lastScanSample = 0;
+      const SCAN_STEP = 2048;
+
+      function appendSamples(chunk) {
+        for (let i = 0; i < chunk.length; i++) {
+          ring[ringWrite] = chunk[i];
+          ringWrite = (ringWrite + 1) % RING_SIZE;
+        }
+        totalSamples += chunk.length;
+      }
+
+      function extractTail(count) {
+        const out = new Float32Array(count);
+        let idx = (ringWrite - count + RING_SIZE) % RING_SIZE;
+        for (let i = 0; i < count; i++) {
+          out[i] = ring[idx];
+          idx = (idx + 1) % RING_SIZE;
+        }
+        return out;
+      }
+
+      function computeLocalNCC(buf, startIdx) {
+        let dot = 0;
+        let energy = 0;
+        for (let i = 0; i < CHIRP_SAMPLES; i++) {
+          const v = buf[startIdx + i];
+          dot += v * CHIRP_TEMPLATE[i];
+          energy += v * v;
+        }
+        const denom = Math.sqrt(energy * CHIRP_ENERGY) + 1e-12;
+        return Math.abs(dot) / denom;
+      }
+
+      function detectChirpInBuffer(buf) {
+        const len = buf.length;
+        if (len < CHIRP_SAMPLES + 16) return null;
+
+        // RMS gate first for speed
+        let sumSq = 0;
+        for (let i = 0; i < len; i++) sumSq += buf[i] * buf[i];
+        const bufRms = Math.sqrt(sumSq / len);
+        const minRms = Number(rmsInput.value);
+        if (bufRms < minRms) return null;
+
+        // Coarse decimated scan
+        const tDecim = CHIRP_DECIM.data;
+        const tDecimLen = tDecim.length;
+        const tDecimE = CHIRP_DECIM.energy;
+        const maxStart = len - CHIRP_SAMPLES;
+
+        let bestStart = 0;
+        let bestCoarse = 0;
+        for (let start = 0; start <= maxStart; start += 16) {
+          let dot = 0;
+          let e = 0;
+          for (let i = 0; i < tDecimLen; i++) {
+            const v = buf[start + i * DECIM];
+            dot += v * tDecim[i];
+            e += v * v;
+          }
+          const ncc = Math.abs(dot) / (Math.sqrt(e * tDecimE) + 1e-12);
+          if (ncc > bestCoarse) {
+            bestCoarse = ncc;
+            bestStart = start;
+          }
+        }
+
+        if (bestCoarse < Number(threshInput.value) * 0.72) return null;
+
+        // Full-rate local refinement around coarse peak
+        const lo = Math.max(0, bestStart - 24);
+        const hi = Math.min(maxStart, bestStart + 24);
+        let refStart = bestStart;
+        let refNcc = 0;
+        for (let s = lo; s <= hi; s += 2) {
+          const ncc = computeLocalNCC(buf, s);
+          if (ncc > refNcc) {
+            refNcc = ncc;
+            refStart = s;
+          }
+        }
+        return { startIdx: refStart, ncc: refNcc, rms: bufRms };
+      }
+
+      function scheduleCausalReply(detectedAtSample, reasonLabel) {
+        if (!audioCtx) return;
+        const nowTime = audioCtx.currentTime;
+        const scheduleDelayS = 0.025; // tiny scheduling cushion for clean playback
+        const txTime = nowTime + scheduleDelayS;
+
+        // Measured turnaround dt_v in 48 kHz samples
+        const sampleLead = Math.max(0, totalSamples - detectedAtSample);
+        const dtV =
+          detectedAtSample === null
+            ? Math.round(FS * 0.05)
+            : Math.max(0, Math.min(0xffff, Math.round(sampleLead + scheduleDelayS * FS)));
+
+        const keyStr = keyInput.value || "echobeacon-phase1-hmac-sha3-key!";
+        const gain = Number(gainInput.value);
+        const { samples, packet } = buildTwoPartReply(dtV, keyStr, gain);
+
+        const audioBuf = audioCtx.createBuffer(1, samples.length, FS);
+        audioBuf.copyToChannel(samples, 0);
+
+        const src = audioCtx.createBufferSource();
+        src.buffer = audioBuf;
+        src.connect(audioCtx.destination);
+        src.start(txTime);
+
+        repliesSent += 1;
+        repliesVal.textContent = String(repliesSent);
+        dtvVal.textContent = String(packet.dtV);
+        setStatus("TRANSMITTING", "tx");
+
+        const tagHex = packet.tag32.toString(16).padStart(8, "0").toUpperCase();
+        log(
+          `${reasonLabel} -> reply #${repliesSent} dt_v=${packet.dtV} (${((packet.dtV / FS) * 1000).toFixed(
+            1
+          )} ms) HMAC=0x${tagHex}`
+        );
+
+        cooldownUntilSample = totalSamples + COOLDOWN_SAMPLES;
+        window.setTimeout(() => {
+          if (running) setStatus("LISTENING", "listening");
+          else setStatus("IDLE", "");
+        }, Math.round((REPLY_TOTAL_SAMPLES / FS + 0.15) * 1000));
+      }
+
+      async function ensureAudioContext() {
+        if (!audioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioCtx({ sampleRate: FS });
+        }
+        if (audioCtx.state === "suspended") {
+          await audioCtx.resume();
+        }
+        srVal.textContent = `${audioCtx.sampleRate} Hz`;
+        if (audioCtx.sampleRate !== FS) {
+          log(`Note: device AudioContext rate is ${audioCtx.sampleRate} Hz (buffer authored at 48000 Hz).`);
+        }
+      }
+
+      async function startListening() {
+        try {
+          await ensureAudioContext();
+          micStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false,
+              sampleRate: FS,
+              channelCount: 1,
+            },
+          });
+
+          ring.fill(0);
+          ringWrite = 0;
+          totalSamples = 0;
+          cooldownUntilSample = 0;
+          lastScanSample = 0;
+
+          sourceNode = audioCtx.createMediaStreamSource(micStream);
+          procNode = audioCtx.createScriptProcessor(2048, 1, 1);
+          zeroGainNode = audioCtx.createGain();
+          zeroGainNode.gain.value = 0; // silent pass-through so ScriptProcessor ticks without feedback
+
+          procNode.onaudioprocess = (ev) => {
+            if (!running) return;
+            const input = ev.inputBuffer.getChannelData(0);
+            appendSamples(input);
+
+            // Update RMS meter
+            let sumSq = 0;
+            for (let i = 0; i < input.length; i++) sumSq += input[i] * input[i];
+            const rms = Math.sqrt(sumSq / input.length);
+            rmsText.textContent = rms.toFixed(4);
+            meterFill.style.width = `${Math.min(100, rms * 1400)}%`;
+
+            if (totalSamples < cooldownUntilSample) return;
+            if (totalSamples < CHIRP_SAMPLES * 2) return;
+            if (totalSamples - lastScanSample < SCAN_STEP) return;
+            lastScanSample = totalSamples;
+
+            const windowLen = CHIRP_SAMPLES + SCAN_STEP * 2;
+            const buf = extractTail(windowLen);
+            const det = detectChirpInBuffer(buf);
+            if (!det) return;
+
+            const thresh = Number(threshInput.value);
+            if (det.ncc >= thresh) {
+              nccVal.textContent = det.ncc.toFixed(3);
+              const detectedAbsSample = totalSamples - windowLen + det.startIdx;
+              scheduleCausalReply(detectedAbsSample, `CHIRP ncc=${det.ncc.toFixed(3)}`);
+            }
+          };
+
+          sourceNode.connect(procNode);
+          procNode.connect(zeroGainNode);
+          zeroGainNode.connect(audioCtx.destination);
+
+          running = true;
+          toggleBtn.textContent = "Stop Listening";
+          toggleBtn.classList.add("active");
+          setStatus("LISTENING", "listening");
+          log("Microphone armed (AEC/NS/AGC disabled). Waiting for laptop chirp...");
+        } catch (err) {
+          setStatus("MIC ERROR", "error");
+          log(`ERROR: ${err && err.message ? err.message : String(err)}`);
+        }
+      }
+
+      function stopListening() {
+        running = false;
+        if (procNode) {
+          procNode.disconnect();
+          procNode.onaudioprocess = null;
+          procNode = null;
+        }
+        if (sourceNode) {
+          sourceNode.disconnect();
+          sourceNode = null;
+        }
+        if (zeroGainNode) {
+          zeroGainNode.disconnect();
+          zeroGainNode = null;
+        }
+        if (micStream) {
+          micStream.getTracks().forEach((t) => t.stop());
+          micStream = null;
+        }
+        toggleBtn.textContent = "Start Listening (Hands-Free)";
+        toggleBtn.classList.remove("active");
+        setStatus("IDLE", "");
+        log("Stopped listening.");
+      }
+
+      toggleBtn.addEventListener("click", () => {
+        if (running) stopListening();
+        else startListening();
+      });
+
+      manualBtn.addEventListener("click", async () => {
+        try {
+          await ensureAudioContext();
+          scheduleCausalReply(null, "MANUAL TEST");
+        } catch (err) {
+          setStatus("AUDIO ERROR", "error");
+          log(`ERROR: ${err && err.message ? err.message : String(err)}`);
+        }
+      });
+
+      log("Ready. Open on phone, tap Start Listening, and turn volume up to ~80%.");
+    </script>
+  </body>
+</html>

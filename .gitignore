@@ -1,0 +1,38 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+.vite/
+
+# Environment & TLS certificates (never commit private keys)
+.env
+.env.*
+*.pem
+*.key
+*.crt
+
+# FPGA / Simulation artifacts
+*.vcd
+*.fst
+*.bit
+*.mcs
+.Xil/
+fpga/sim_build/
+fpga/results.xml
+
+# Generated local audio & log outputs
+backend/chirp_48k.wav
+backend/lab_ranging_log.csv
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
